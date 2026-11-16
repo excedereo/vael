@@ -9,12 +9,14 @@ const OPTIONS: { id: Lang; label: string; hint: string }[] = [
 ]
 
 /** Самый первый экран: выбор языка. Потом его можно сменить в настройках */
-export function LanguageScreen() {
+/** onPick — для просмотра из Dev: выбор не применяется, только сообщается */
+export function LanguageScreen({ onPick }: { onPick?: (lang: Lang) => void } = {}) {
+  const choose = (lang: Lang) => onPick ? onPick(lang) : setLang(lang)
   const [pick, setPick] = useState<Lang>(systemLang())
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') setLang(pick)
+      if (e.key === 'Enter') choose(pick)
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') setPick(p => (p === 'en' ? 'ru' : 'en'))
     }
     window.addEventListener('keydown', h)
@@ -38,7 +40,7 @@ export function LanguageScreen() {
             {OPTIONS.map(o => (
               <button
                 key={o.id}
-                onClick={() => setLang(o.id)}
+                onClick={() => choose(o.id)}
                 onMouseEnter={() => setPick(o.id)}
                 className="acc-card !flex-row items-center !py-3 !px-4 text-left transition-colors"
                 style={pick === o.id ? { borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)' } : undefined}

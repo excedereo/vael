@@ -30,6 +30,7 @@ import { LanguageScreen } from './components/LanguageScreen.js'
 import { ErrorToast } from './components/ErrorToast.js'
 import { DevPanel } from './components/DevPanel.js'
 import { DiagnosticsPage } from './components/DiagnosticsPage.js'
+import { ScreenPreview, SCREENS, type ScreenId } from './components/ScreenPreview.js'
 import { NavControls } from './components/NavControls.js'
 import { PtyTerminalView } from './components/PtyTerminalView.js'
 import { ChatView } from './components/ChatView.js'
@@ -332,7 +333,9 @@ function AppInner() {
 
   // Раздел Dev: диагностика или прежняя панель сессий. Из настроек
   // («Для разработчика» → «Диагностика») открывается сразу на диагностике
-  const [devTab, setDevTab] = useState<'diag' | 'session'>(() => localStorage.getItem('vaeli:devTab') === 'session' ? 'session' : 'diag')
+  const [devTab, setDevTab] = useState<'diag' | 'screens' | 'session'>(() => { const v = localStorage.getItem('vaeli:devTab'); return v === 'session' || v === 'screens' ? v : 'diag' })
+  // Экран первого запуска, открытый поверх программы для просмотра (null — нет)
+  const [preview, setPreview] = useState<ScreenId | null>(null)
   useEffect(() => {
     const open = () => { setDevTab('diag'); handleSectionChange('dev') }
     window.addEventListener('vaeli:openDiagnostics', open)
@@ -780,15 +783,32 @@ function AppInner() {
         {section === 'dev' && (
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             <div className="dev-tabs">
-              {([['diag', t('Диагностика', 'Diagnostics')], ['session', t('Сессии', 'Sessions')]] as const).map(([id, label]) => (
+              {([['diag', t('Диагностика', 'Diagnostics')], ['screens', t('Экраны', 'Screens')], ['session', t('Сессии', 'Sessions')]] as const).map(([id, label]) => (
                 <button key={id} className={cn('dev-tab', devTab === id && 'is-on')} onClick={() => { setDevTab(id); localStorage.setItem('vaeli:devTab', id) }}>{label}</button>
               ))}
             </div>
             {devTab === 'diag'
               ? <div className="flex-1 min-h-0 overflow-y-auto"><DiagnosticsPage /></div>
-              : <DevPanel />}
+              : devTab === 'screens'
+                ? (
+                  <div className="flex-1 min-h-0 overflow-y-auto">
+                    <div className="screens-list">
+                      <h1>{t('Экраны первого запуска', 'First-launch screens')}</h1>
+                      <p>{t('Открываются поверх программы и проходятся как по-настоящему, но ничего не меняют: язык, установка и вход — понарошку. Выход — Esc', 'They open over the app and work like the real thing, but change nothing: language, install and sign-in are pretend. Esc to exit')}</p>
+                      <div className="screens-grid">
+                        {SCREENS.map(s => (
+                          <button key={s.id} className={cn('screen-card', s.id === 'full' && 'is-main')} onClick={() => setPreview(s.id)}>
+                            <b>{s.title}</b><span>{s.desc}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )
+                : <DevPanel />}
           </div>
         )}
+        {preview && <ScreenPreview key={preview} screen={preview} accounts={accounts} onClose={() => setPreview(null)} />}
         {/* Registered panels (Pyre) */}
         {panels.map(panel => (
           <div

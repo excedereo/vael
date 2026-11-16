@@ -12,13 +12,15 @@ interface Props {
   onCreated: (acc: Account) => void
   /** Аккаунты есть, но ни в одном нет входа — предлагаем войти снова */
   relogin?: Account[]
+  /** Просмотр из Dev: аккаунт не создаётся, терминал не открывается, вход «проходит» сам */
+  demo?: boolean
 }
 
 /**
  * Стартовый экран: когда аккаунтов нет или из всех вышли.
  * Сам вход идёт в отдельном окне терминала (claude /login), здесь только ждём его.
  */
-export function FirstLaunch({ onCreated, relogin }: Props) {
+export function FirstLaunch({ onCreated, relogin, demo }: Props) {
   const hasAccounts = !!relogin?.length
   const [adding, setAdding] = useState(!hasAccounts)
   const [name, setName] = useState('')
@@ -29,6 +31,8 @@ export function FirstLaunch({ onCreated, relogin }: Props) {
   // Ждём, пока в папке аккаунта появится вход
   useEffect(() => {
     if (!pending) return
+    // Просмотр из Dev: вход «проходит» сам через несколько секунд
+    if (demo) { const d = setTimeout(() => onCreated(pending), 4000); return () => clearTimeout(d) }
     const t = setInterval(async () => {
       if (await api.checkCredentials(pending.configDir)) {
         clearInterval(t)
@@ -36,11 +40,11 @@ export function FirstLaunch({ onCreated, relogin }: Props) {
       }
     }, 1500)
     return () => clearInterval(t)
-  }, [pending, onCreated])
+  }, [pending, onCreated, demo])
 
   const login = (acc: Account) => {
     setPending(acc)
-    api.openAuth(acc.configDir)
+    if (!demo) api.openAuth(acc.configDir)
   }
 
   const create = async () => {
@@ -49,7 +53,8 @@ export function FirstLaunch({ onCreated, relogin }: Props) {
     setCreating(true)
     setError('')
     try {
-      login(await api.createAccount(id))
+      // В просмотре аккаунт не создаётся — только делаем вид
+      login(demo ? { id: cleanAccountName(id) || id, name: id, configDir: '' } : await api.createAccount(id))
     } catch (e) {
       const msg = e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : ''
       // EPERM на mkdir — Windows ещё удаляет одноимённую папку, пока её держит запущенный claude
@@ -83,7 +88,7 @@ export function FirstLaunch({ onCreated, relogin }: Props) {
                 {t("Жду вход…", "Waiting for login…")}
               </div>
               <div className="mt-4 flex gap-2">
-                <button className="acc-btn" onClick={() => api.openAuth(pending.configDir)}>{t("Открыть терминал ещё раз", "Open the terminal again")}</button>
+                <button className="acc-btn" onClick={() => { if (!demo) api.openAuth(pending.configDir) }}>{t("Открыть терминал ещё раз", "Open the terminal again")}</button>
                 <button className="acc-btn" onClick={() => setPending(null)}>{t("Назад", "Back")}</button>
               </div>
             </>
