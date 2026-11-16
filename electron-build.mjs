@@ -3,6 +3,7 @@ import { build } from 'vite'
 import path from 'path'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
+import { builtinModules } from 'module'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -16,18 +17,10 @@ const shared = {
         'electron',
         'node-pty',
         '@xterm/headless',
-        'fs',
-        'path',
-        'child_process',
-        'os',
-        'url',
-        'module',
-        'events',
-        'stream',
-        'util',
-        'buffer',
-        'crypto',
-        'node:crypto',
+        // Все встроенные модули Node: ручной список однажды забыл readline, и
+        // Vite молча подставил пустую заглушку — история чата перестала грузиться
+        ...builtinModules,
+        ...builtinModules.map(m => `node:${m}`),
         /\.node$/,
       ],
     },

@@ -1,5 +1,6 @@
 import fs from 'fs'
-import readline from 'readline'
+// Именованный импорт: дефолтный в сборке main превращается в пустышку (createInterface is not a function)
+import { createInterface } from 'readline'
 import type { ChatItem, ChatHistory, CompactFile, CompactTail, CompactSummary } from '../../shared/types.js'
 import { splitUserContent } from '../../shared/chatContent.js'
 
@@ -105,7 +106,7 @@ export async function readChatHistory(jsonlPath: string): Promise<ChatHistory> {
   // Построчно потоком: файл в сотни МБ не превращается в одну огромную строку,
   // а между кусками main-процесс успевает заняться окном и IPC
   if (!fs.existsSync(jsonlPath)) return { items, contextTokens, model }
-  const lines = readline.createInterface({
+  const lines = createInterface({
     input: fs.createReadStream(jsonlPath, { encoding: 'utf-8', highWaterMark: 256 * 1024 }),
     crlfDelay: Infinity,
   })
