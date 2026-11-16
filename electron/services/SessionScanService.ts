@@ -134,6 +134,13 @@ async function scan(accountManager: AccountManager, accountId: string): Promise<
   return sessions.sort((a, b) => b.lastModified - a.lastModified)
 }
 
+/** Название сессии по уже разобранному файлу — как в сайдбаре; null, если файл ещё не сканировался */
+export function cachedTitle(filePath: string): string | null {
+  const st = cache.get(filePath)
+  if (!st) return null
+  return readMeta(filePath).customTitle ?? st.slug ?? (st.firstUserMsg ? st.firstUserMsg.slice(0, 60) : null)
+}
+
 /** Список сессий аккаунта. Параллельные вызовы ждут одно сканирование */
 export function getSessionsCached(accountManager: AccountManager, accountId: string): Promise<Session[]> {
   const running = inflight.get(accountId)

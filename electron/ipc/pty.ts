@@ -386,7 +386,7 @@ function turnStartedByTask(jsonlPath: string): boolean {
   return false
 }
 
-function extractLastAssistantText(jsonlPath: string): string | null {
+export function extractLastAssistantText(jsonlPath: string): string | null {
   let result: string | null = null
   try {
     forEachLineFromEnd(jsonlPath, line => {

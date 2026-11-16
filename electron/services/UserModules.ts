@@ -171,6 +171,10 @@ export interface ModuleSessions {
   status: (sessionId: string) => string | null
   /** Отправить сообщение в сессию как от человека. false — сессия не запущена */
   send: (sessionId: string, text: string) => boolean
+  /** Текст последнего законченного ответа модели (или ответа команды вроде /context) */
+  lastReply: (sessionId: string) => string | null
+  /** Название сессии, как в сайдбаре */
+  title: (sessionId: string) => string | null
   /**
    * Смена статуса сессии. replyText — последний ответ, когда ход закончился
    * (status idle). Возвращает отписку; при выгрузке модуля подписки снимаются сами.
@@ -184,6 +188,8 @@ export interface ModuleSessions {
 export interface SessionsHost {
   alive: () => string[]
   status: (sessionId: string) => string | null
+  lastReply: (sessionId: string) => string | null
+  title: (sessionId: string) => string | null
   write: (sessionId: string, data: string) => boolean
   onStatus: (cb: (sessionId: string, status: string, prev: string, replyText: string | null, auto?: boolean) => void) => () => void
 }
@@ -200,6 +206,8 @@ function sessionsFor(id: string, tag: string): ModuleSessions {
   return {
     alive: () => host?.alive() ?? [],
     status: sid => host?.status(sid) ?? null,
+    lastReply: sid => host?.lastReply(sid) ?? null,
+    title: sid => host?.title(sid) ?? null,
     send: (sid, text) => {
       if (!host || !host.alive().includes(sid)) return false
       // Как Heartbeat: текст, затем Enter отдельно — TUI иначе принимает его за вставку

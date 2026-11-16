@@ -13,11 +13,12 @@ import { ModuleRegistry } from './ModuleRegistry.js'
 import { loadVaeliSettings, saveVaeliSettings, migrateFromUserData, PATHS } from './services/SettingsService.js'
 import { linkAllAccounts, linkAccountSessions } from './services/SessionStoreService.js'
 import { registerAllHandlers } from './ipc/index.js'
-import { watchSessionDirect, unsubscribeSessionReply, subscribeSessionReply, ptyWriteBySessionId, stopAllSessionWatches, killAllPtys, detectStatus, isPtyAlive, listAlivePtySessions, onSessionStatusChange } from './ipc/pty.js'
+import { watchSessionDirect, unsubscribeSessionReply, subscribeSessionReply, ptyWriteBySessionId, stopAllSessionWatches, killAllPtys, detectStatus, isPtyAlive, listAlivePtySessions, onSessionStatusChange, extractLastAssistantText } from './ipc/pty.js'
 import { isChatAlive, listChatSessions, chatWriteLikePty, killAllChats } from './services/ChatService.js'
 import { runStartupTempCleanup } from './ipc/temp.js'
 import { registerNotificationIpc } from './ipc/notifications.js'
 import { destroyNotificationWindow } from './services/NotificationWindow.js'
+import { cachedTitle } from './services/SessionScanService.js'
 import { registerModuleScheme, handleModuleScheme, watchUserModules, initBackends, syncBackends, stopBackends } from './services/UserModules.js'
 
 // ── Singletons ────────────────────────────────────────────────────────────────
@@ -226,6 +227,14 @@ app.whenReady().then(() => {
     status: (sessionId) => {
       const jsonl = findJsonlForSession(sessionId)
       return jsonl ? detectStatus(jsonl, sessionId) : null
+    },
+    lastReply: (sessionId) => {
+      const jsonl = findJsonlForSession(sessionId)
+      return jsonl ? extractLastAssistantText(jsonl) : null
+    },
+    title: (sessionId) => {
+      const jsonl = findJsonlForSession(sessionId)
+      return jsonl ? cachedTitle(jsonl) : null
     },
     write: (sessionId, data) => {
       if (chatWriteLikePty(sessionId, data)) return true
