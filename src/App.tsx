@@ -2,7 +2,7 @@ import { toAlias } from './lib/modelAlias.js'
 import { useCallback, useState, useEffect, useRef } from 'react'
 import type { Account } from './types/index'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, PanelLeftOpen, PanelLeftClose, SquareTerminal, MessageSquare, Copy, ChevronDown, ScrollText, Trash2, Square } from 'lucide-react'
+import { PanelLeftOpen, PanelLeftClose, SquareTerminal, MessageSquare, Copy, ChevronDown, ScrollText, Trash2, Square } from 'lucide-react'
 import { useAppState } from './hooks/useAppState.js'
 import { useNavHistory } from './hooks/useNavHistory.js'
 import { useUpdateManager } from './hooks/useUpdateManager.js'
@@ -75,8 +75,7 @@ function AppInner() {
     dropSession,
   } = useAppState()
 
-  const { uiSettings } = useSettings()
-  const contentPadding = uiSettings.contentPadding
+  useSettings()
 
   const DEFAULT_CONFIG = { ...loadDefaultSessionConfig(), prompt: '' }
 
@@ -109,7 +108,7 @@ function AppInner() {
   const [deleting, setDeleting] = useState(false)
 
   const [sessionConfig, setSessionConfig] = useState(DEFAULT_CONFIG)
-  const [spawnTrigger, setSpawnTrigger] = useState(0)
+  const [, setSpawnTrigger] = useState(0)
   const [newSessionId, setNewSessionId] = useState<string | null>(null)
   // leaving — процесс запускается, экран входа держится поверх, пока лента
   // не загрузится, и уходит одновременно с её сборкой
@@ -132,11 +131,11 @@ function AppInner() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [modules, setModules] = useState<ModuleListItem[]>([])
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null)
-  const { push: navPush, goBack, goForward, canGoBack, canGoForward } = useNavHistory()
+  const { push: navPush, goBack, goForward } = useNavHistory()
 
   const { updateState, handleUpdateClick, tempCleanupBanner, tempCleanupCountdown } = useUpdateManager()
   const { deps, setDeps, installing, installLog, handleInstallClaude } = useDependencies()
-  const { consoleLogs, setConsoleLogs, devConsole } = useConsoleCapture()
+  const { devConsole } = useConsoleCapture()
 
 
   // Список модулей: встроенные + страницы из папки modules. Папку меняют

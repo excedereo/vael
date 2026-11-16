@@ -1,6 +1,6 @@
 import { toAlias } from '../lib/modelAlias.js'
 import { useState, useEffect, useRef } from 'react'
-import { ExternalLink, Trash2, HardDrive, Loader2, X, Plus, FolderOpen } from 'lucide-react'
+import { ExternalLink, Trash2, Loader2, X, Plus, FolderOpen } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { cn } from '../lib/utils.js'
 import { loadActiveThemeFile, applyTheme } from '../lib/theme.js'
@@ -26,32 +26,6 @@ import { t, LANG, setLang } from '../lib/i18n.js'
 
 interface Props {
   onBack: () => void
-}
-
-// Settings stored in ~/.claude/settings.json
-interface ClaudeSettings {
-  autoCompactEnabled?: boolean
-  alwaysThinkingEnabled?: boolean
-  fileCheckpointingEnabled?: boolean
-  awaySummaryEnabled?: boolean
-  useAutoModeDuringPlan?: boolean
-  effortLevel?: string
-  defaultPermissionMode?: string
-  outputStyle?: string
-  spinnerTipsEnabled?: boolean
-  promptSuggestionEnabled?: boolean
-  verbose?: boolean
-  terminalProgressBar?: boolean
-  worktreeBaseRef?: string
-  respectGitignore?: boolean
-  skipCopyPicker?: boolean
-  autoConnectIde?: boolean
-  claudeInChromeDefaultEnabled?: boolean
-  remoteControlAtStartup?: boolean
-  autoUpdatesChannel?: string
-  notifChannel?: string
-  pushNotifWhenActionsRequired?: boolean
-  pushNotifWhenClaudeDecides?: boolean
 }
 
 // Re-export для обратной совместимости с App.tsx
@@ -106,13 +80,6 @@ const PERMISSION_OPTIONS_DEF = [
   { value: 'default',           label: 'Default',      sub: t("стандартный", "default") },
   { value: 'plan',              label: 'Plan',         sub: t("только планировать", "plan only") },
 ]
-
-// PTY-recommended values — applied when applyPtyOptimizations is true
-const PTY_RECOMMENDED: Partial<ClaudeSettings> = {
-  promptSuggestionEnabled: false,
-  spinnerTipsEnabled:       false,
-  skipCopyPicker:           false,
-}
 
 const CAT_LABELS: Record<OptionCategory, string> = {
   model:      t("Модель", "Model"),
@@ -309,7 +276,6 @@ function CustomOptionsTable() {
 
 export function SettingsPage(_props: Props) {
   const tab = useSettingsTab()
-  const [saving, _setSaving] = useState(false)
   const [version, setVersion] = useState<string>('')
   const { uiSettings, setUISettings, notifications, setNotifications } = useSettings()
   const [defaultConfig, setDefaultConfig] = useState<DefaultSessionConfig>(() => loadDefaultSessionConfig())
@@ -559,6 +525,53 @@ export function SettingsPage(_props: Props) {
                     onChange={async v => {
                       setAttachAutoDelete(v)
                       await api.tempSaveSettings({ attachAutoDelete: v })
+                    }}
+                  />
+                </Row>
+              </Section>
+
+              {/* Временные файлы: вставки и скачанное. Автоочистка срабатывает при запуске Vael */}
+              <Section label={t("Временные файлы", "Temporary files")} icon={Broom}>
+                <Row
+                  icon={Broom}
+                  label={t("Папка temp", "temp folder")}
+                  desc={tempDirSize
+                    ? t(`${tempDirSize.count} файлов · ${(tempDirSize.bytes / 1024 / 1024).toFixed(1)} MB`, `${tempDirSize.count} files · ${(tempDirSize.bytes / 1024 / 1024).toFixed(1)} MB`)
+                    : t("Загрузка…", "Loading…")}
+                >
+                  {/* Три секунды на передумать: очистку можно отменить тем же кликом */}
+                  <button
+                    onClick={() => { if (tempClearing) tempClearCancelRef.current = true; else void handleTempClear() }}
+                    className={cn(
+                      'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] border transition-colors',
+                      tempClearing
+                        ? 'border-red-400/30 text-red-400'
+                        : 'border-border-default text-text-muted hover:text-red-400 hover:border-red-400/30',
+                    )}
+                  >
+                    {tempClearing ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}
+                    {tempClearing ? t(`Отменить · ${tempClearCountdown}`, `Cancel · ${tempClearCountdown}`) : t("Очистить", "Clear")}
+                  </button>
+                </Row>
+                <Row
+                  icon={Broom}
+                  label={t("Авто-удаление", "Auto-delete")}
+                  desc={t("При запуске удалять временные файлы старше", "On launch, delete temporary files older than")}
+                >
+                  <Dropdown
+                    value={tempAutoDelete}
+                    options={[
+                      { value: '3h',    label: t("3 часа", "3 hours") },
+                      { value: '12h',   label: t("12 часов", "12 hours") },
+                      { value: '1d',    label: t("1 день", "1 day") },
+                      { value: '3d',    label: t("3 дня", "3 days") },
+                      { value: '7d',    label: t("7 дней", "7 days") },
+                      { value: '1mo',   label: t("1 месяц", "1 month") },
+                      { value: 'never', label: t("Никогда", "Never") },
+                    ]}
+                    onChange={async v => {
+                      setTempAutoDelete(v)
+                      await api.tempSaveSettings({ tempAutoDelete: v })
                     }}
                   />
                 </Row>

@@ -1,4 +1,4 @@
-import type { Account, Session, JsonlEntry, StreamEvent, UsageData, ContextData, SessionMeta } from '../types/index'
+import type { Account, Session, JsonlEntry, UsageData, ContextData, SessionMeta } from '../types/index'
 import type { ChatHistory, ChatStartOptions, ChatAttachment, CompactTail, CompactSummary } from '../../shared/types.js'
 
 /** Модуль в разделе «Модули»: встроенный (Heartbeat) или страница из папки modules */

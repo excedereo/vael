@@ -1,6 +1,6 @@
 import type { SyncStatus } from '../types/index'
 import { cn } from '../lib/utils.js'
-import { Loader2, AlertCircle, CheckCircle } from 'lucide-react'
+import { Loader2, AlertCircle } from 'lucide-react'
 
 interface Props {
   syncStatus: SyncStatus

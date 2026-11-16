@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Settings, Users, ChevronDown, ChevronsUpDown, Check } from 'lucide-react'
+import { Settings, Users, ChevronsUpDown, Check } from 'lucide-react'
 import type { Account } from '../types/index'
 import { cn } from '../lib/utils.js'
 import { useAccountLimits, type LimitWindowView } from '../hooks/useAccountLimits.js'
