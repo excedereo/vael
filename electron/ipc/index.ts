@@ -1,3 +1,4 @@
+import { registerDiagnosticsHandlers } from './diagnostics.js'
 import { BrowserWindow } from 'electron'
 import type { AccountManager } from '../AccountManager.js'
 import type { ModuleRegistry } from '../ModuleRegistry.js'
@@ -27,6 +28,7 @@ export function registerAllHandlers(deps: HandlerDeps) {
   registerSessionHandlers(accountManager, getWindow)
   registerClaudeHandlers(getWindow)
   registerModuleHandlers(moduleRegistry)
+  registerDiagnosticsHandlers(accountManager)
   registerWindowHandlers(getWindow)
   registerSettingsHandlers(null, flushLogBuffer)
   registerTempHandlers(getWindow)

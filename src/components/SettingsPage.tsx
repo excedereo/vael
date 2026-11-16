@@ -663,6 +663,28 @@ export function SettingsPage(_props: Props) {
                   }}
                 />
                 {showDev && (
+                  <Row
+                    icon={Flash}
+                    label={t("Диагностика", "Diagnostics")}
+                    desc={t("Проверить Claude Code, вход, сеть, терминал, папки и модули", "Check Claude Code, sign-in, network, terminal, folders and modules")}
+                  >
+                    <button
+                      onClick={() => {
+                        // Диагностика живёт в разделе Dev — включаем его, если был скрыт
+                        if (!devConsole) {
+                          setDevConsole(true)
+                          localStorage.setItem('vaeliDevConsole', 'true')
+                          window.dispatchEvent(new Event('vaeli:devConsoleChanged'))
+                        }
+                        window.dispatchEvent(new Event('vaeli:openDiagnostics'))
+                      }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] border border-border-default text-text-muted hover:text-text-primary hover:border-border-strong transition-colors"
+                    >
+                      {t("Открыть", "Open")}
+                    </button>
+                  </Row>
+                )}
+                {showDev && (
                   <ToggleRow
                     label={t("Dev окно", "Dev window")}
                     desc={t("Показывать вкладку Dev в сайдбаре для тестирования", "Show the Dev tab in the sidebar for testing")}

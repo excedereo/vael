@@ -291,6 +291,8 @@ export interface ElectronAPI {
   modulesCreate: (name: string) => Promise<{ ok: true; id: string } | { ok: false; error: string }>
   modulesOpenFolder: (id?: string) => Promise<void>
   modulesCall?: (id: string, method: string, args: unknown[]) => Promise<{ ok: true; result: unknown } | { ok: false; error: string }>
+  diagList?: () => Promise<DiagCheck[]>
+  diagRun?: (id: string) => Promise<DiagResult>
   onModuleEvent?: (cb: (id: string, name: string, data: unknown) => void) => () => void
   onModulesChanged: (cb: () => void) => () => void
 
@@ -320,3 +322,7 @@ declare global {
 }
 
 export const api: ElectronAPI = window.api
+
+/** Проверка из диагностики (Настройки → Для разработчика) */
+export interface DiagCheck { id: string; group: string; title: string; desc: string; costly?: boolean }
+export interface DiagResult { status: 'ok' | 'warn' | 'fail'; summary: string; details?: string[]; ms: number }

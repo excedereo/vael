@@ -29,6 +29,7 @@ import { SummariesModal } from './components/SummariesModal.js'
 import { LanguageScreen } from './components/LanguageScreen.js'
 import { ErrorToast } from './components/ErrorToast.js'
 import { DevPanel } from './components/DevPanel.js'
+import { DiagnosticsPage } from './components/DiagnosticsPage.js'
 import { NavControls } from './components/NavControls.js'
 import { PtyTerminalView } from './components/PtyTerminalView.js'
 import { ChatView } from './components/ChatView.js'
@@ -328,6 +329,15 @@ function AppInner() {
     setSection(next)
     navPush({ sessionId: activeSessionId, tab: next })
   }, [activeSessionId, navPush])
+
+  // Раздел Dev: диагностика или прежняя панель сессий. Из настроек
+  // («Для разработчика» → «Диагностика») открывается сразу на диагностике
+  const [devTab, setDevTab] = useState<'diag' | 'session'>(() => localStorage.getItem('vaeli:devTab') === 'session' ? 'session' : 'diag')
+  useEffect(() => {
+    const open = () => { setDevTab('diag'); handleSectionChange('dev') }
+    window.addEventListener('vaeli:openDiagnostics', open)
+    return () => window.removeEventListener('vaeli:openDiagnostics', open)
+  }, [handleSectionChange])
 
   const handleGoBack = useCallback(() => {
     goBack(({ sessionId, tab }) => {
@@ -769,7 +779,14 @@ function AppInner() {
         {/* Dev Panel */}
         {section === 'dev' && (
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-            <DevPanel />
+            <div className="dev-tabs">
+              {([['diag', t('Диагностика', 'Diagnostics')], ['session', t('Сессии', 'Sessions')]] as const).map(([id, label]) => (
+                <button key={id} className={cn('dev-tab', devTab === id && 'is-on')} onClick={() => { setDevTab(id); localStorage.setItem('vaeli:devTab', id) }}>{label}</button>
+              ))}
+            </div>
+            {devTab === 'diag'
+              ? <div className="flex-1 min-h-0 overflow-y-auto"><DiagnosticsPage /></div>
+              : <DevPanel />}
           </div>
         )}
         {/* Registered panels (Pyre) */}

@@ -196,6 +196,8 @@ export interface SessionsHost {
 
 const requireCjs = createRequire(import.meta.url)
 const backends = new Map<string, { mod: Backend; file: string; mtime: number }>()
+/** Почему серверная часть не загрузилась — для диагностики */
+const loadErrors = new Map<string, string>()
 let emitToWindow: (moduleId: string, name: string, data: unknown) => void = () => {}
 
 let host: SessionsHost | null = null
@@ -257,6 +259,7 @@ export function syncBackends() {
     try { mtime = fs.statSync(b.file).mtimeMs } catch {}
     if (want.get(id) !== b.file || mtime !== b.mtime) unloadBackend(id)
   }
+  for (const id of [...loadErrors.keys()]) if (!want.has(id)) loadErrors.delete(id)
   for (const [id, file] of want) {
     if (backends.has(id)) continue
     const dir = path.dirname(file)
@@ -272,9 +275,11 @@ export function syncBackends() {
         sessions: sessionsFor(id, tag),
       })
       backends.set(id, { mod, file, mtime: fs.statSync(file).mtimeMs })
+      loadErrors.delete(id)
       console.log(tag, 'загружен')
     } catch (e) {
       console.error(tag, 'не загрузился:', e)
+      loadErrors.set(id, String((e as Error)?.message ?? e).split('\n')[0])
       delete requireCjs.cache[file]
     }
   }
@@ -284,6 +289,14 @@ export function initBackends(emit: typeof emitToWindow, sessions: SessionsHost) 
   emitToWindow = emit
   host = sessions
   syncBackends()
+}
+
+/** Серверные части модулей: загружены или почему нет */
+export function backendReport(): { id: string; error: string | null }[] {
+  return [
+    ...[...backends.keys()].map(id => ({ id, error: null })),
+    ...[...loadErrors].filter(([id]) => !backends.has(id)).map(([id, error]) => ({ id, error })),
+  ]
 }
 
 export function stopBackends() {

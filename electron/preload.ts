@@ -228,6 +228,8 @@ contextBridge.exposeInMainWorld('api', {
   modulesCreate: (name: string) => ipcRenderer.invoke('modules:create', name),
   modulesOpenFolder: (id?: string) => ipcRenderer.invoke('modules:openFolder', id),
   modulesCall: (id: string, method: string, args: unknown[]) => ipcRenderer.invoke('modules:call', id, method, args),
+  diagList: () => ipcRenderer.invoke('diag:list'),
+  diagRun: (id: string) => ipcRenderer.invoke('diag:run', id),
   onModuleEvent: (cb: (id: string, name: string, data: unknown) => void) => { const h = (_: unknown, id: string, name: string, data: unknown) => cb(id, name, data); ipcRenderer.on('modules:event', h); return () => { ipcRenderer.removeListener('modules:event', h) } },
   onModulesChanged: (cb: () => void) => { const h = () => cb(); ipcRenderer.on('modules:changed', h); return () => { ipcRenderer.removeListener('modules:changed', h) } },
 
